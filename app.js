@@ -10,12 +10,6 @@ const app = express();
 app.use(helmet());
 app.use(express.json());
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
-});
-app.use(limiter);
-
 app.use('/api/v1/supports', supportRoutes);
 
 app.use(globalErrorHandler);

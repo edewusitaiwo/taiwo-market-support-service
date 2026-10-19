@@ -26,7 +26,6 @@ export const createTicket = catchAsync(async (req, res, next) => {
     );
   }
 
-  // Fetch user details from user-service since JWT only contains ID and role
   let userName = req.user.name;
   let userEmail = req.user.email;
   let avatar = req.user.avatar;
@@ -117,14 +116,12 @@ export const getMyTickets = catchAsync(async (req, res, next) => {
 export const getTicket = catchAsync(async (req, res, next) => {
   const { ticketId } = req.params;
 
-  // Find the ticket by ID
   const ticket = await SupportTicket.findById(ticketId);
 
   if (!ticket) {
     return next(new AppError('No support ticket found with that ID', 404));
   }
 
-  // Security check: If the user is a customer, ensure they own the ticket
   if (
     req.user.role === 'customer' &&
     ticket.user.id.toString() !== req.user.id
@@ -134,7 +131,6 @@ export const getTicket = catchAsync(async (req, res, next) => {
     );
   }
 
-  // Fetch all conversation messages for this ticket
   const messages = await SupportMessage.find({ ticket: ticket._id }).sort(
     'createdAt',
   );
@@ -190,7 +186,7 @@ export const addMessage = catchAsync(async (req, res, next) => {
     return next(new AppError('No support ticket found with that ID', 404));
   }
 
-  const isAdmin = req.user.role === 'admin' || req.user.role === 'support';
+  const isAdmin = req.user.role === 'admin';
   if (!isAdmin && ticket.user.id.toString() !== req.user.id) {
     return next(
       new AppError('You do not have permission to reply to this ticket', 403),
@@ -205,17 +201,6 @@ export const addMessage = catchAsync(async (req, res, next) => {
     senderType,
     message,
   });
-
-  if (
-    !isAdmin &&
-    (ticket.status === 'resolved' || ticket.status === 'closed')
-  ) {
-    ticket.status = 'in_progress';
-    await ticket.save();
-  } else if (isAdmin && ticket.status === 'open') {
-    ticket.status = 'in_progress';
-    await ticket.save();
-  }
 
   try {
     const token = req.headers.authorization;
@@ -246,8 +231,6 @@ export const addMessage = catchAsync(async (req, res, next) => {
   } catch (err) {
     console.error('Failed to publish support reply event:', err.message);
   }
-
- 
 
   res.status(201).json({
     status: 'success',
@@ -284,7 +267,7 @@ export const getAllTicketsAdmin = catchAsync(async (req, res, next) => {
 
 export const updateTicketStatus = catchAsync(async (req, res, next) => {
   const { ticketId } = req.params;
-  const { status, priority } = req.body;
+  const { status } = req.body;
 
   const ticket = await SupportTicket.findById(ticketId);
 
@@ -294,7 +277,6 @@ export const updateTicketStatus = catchAsync(async (req, res, next) => {
 
   // Update fields if provided
   if (status) ticket.status = status;
-  if (priority) ticket.priority = priority;
 
   await ticket.save();
 

@@ -68,16 +68,6 @@ const supportTicketSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
-    status: {
-      type: String,
-      enum: ['open', 'in_progress', 'resolved', 'closed'],
-      default: 'open',
-    },
-    priority: {
-      type: String,
-      enum: ['low', 'normal', 'high', 'urgent'],
-      default: 'normal',
-    },
   },
   {
     timestamps: true,
